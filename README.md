@@ -1,14 +1,15 @@
-# Jammu & Kashmir Land Records
+# Jammu & Kashmir Land Records — Study Edition 2
 
-A static educational website with an Intikhab quick guide, 20 lessons, English and Urdu terminology, diagrams, worked examples and exercises.
+A responsive, static educational website: 20 lessons, Intikhab quick guide, plain-language overviews, Urdu vocabulary, fictional worked examples, preserved detailed reference notes, labeled reconstructed diagrams, and practical calculators/checklists. No quizzes, user accounts, or backend. Study progress, bookmarks, notes and the checklist use local browser storage.
 
-Open `index.html` from a local web server or from the GitHub Pages address. Search, bookmarks, revision notes and lesson progress use the browser. There is no account, tracking, or backend service.
+## Run locally
 
-## Updating this release
+Serve this directory through any static HTTP server, for example `python -m http.server 8000`, then visit http://localhost:8000.
 
-- Edit or replace the rendered lesson pages with a reviewed new build. Keep the numbered filenames so chapter links remain valid.
-- Update `search-index.js` with any added or changed topics, then test search and links.
-- Open `report.html` for recovery and reconstruction notes.
-- Publish the repository root from `main` in GitHub Pages. Verify the live homepage and a deep lesson URL after deploying.
+## Update and verification
 
-This independent course is for learning, not a title certification or legal opinion. Verify current rules, documents, fees and measurements with the appropriate authorities and qualified professionals before acting.
+- Keep numbered lesson filenames and existing stable topic anchors to preserve links.
+- Search content is in `search-index.js`; regenerate it from the current pages after changing lesson text.
+- Rebuildable source and audit can be included in a separate source archive. See `report.html` for content scope and restored diagrams.
+- Review local functionality and responsive layouts then publish the repository root through GitHub Pages.
+- This is independent education, not an official record, legal opinion or title certification. Check applicable laws, administrative procedures, fees and certified records before transacting.
