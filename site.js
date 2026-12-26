@@ -31,7 +31,7 @@
   for(const box of selects){box.value=state.checks[box.dataset.check]||"";box.addEventListener("change",()=>{state.checks[box.dataset.check]=box.value;save();counts();});}
   counts();
   const q=by("query"),results=by("results"),dialog=by("search-dialog");
-  function clean(t){return t.toLowerCase().normalize("NFKC");}
+  function clean(t){return String(t).toLowerCase().normalize("NFKC");}
   function search(){
     const tokens=clean(q.value).trim().split(/\s+/u).filter(Boolean).slice(0,12);
     results.replaceChildren();if(!tokens.length){results.textContent="Try “Intikhab”, “Khasra”, “ownership”, or “انتقال”.";return;}
@@ -41,11 +41,15 @@
   }
   by("open-search")?.addEventListener("click",()=>{dialog.showModal();q.focus();search();});q?.addEventListener("input",search);by("close-search")?.addEventListener("click",()=>dialog.close());
   document.querySelectorAll(".diagram-toggle").forEach(b=>b.addEventListener("click",()=>{const on=b.closest("figure").classList.toggle("expanded");b.setAttribute("aria-expanded",String(on));b.textContent=on?"Reset diagram size":"Enlarge diagram";}));
-  document.querySelectorAll(".quiz").forEach(f=>{
-    const feedback=f.querySelector(".feedback"),choices=[...f.querySelectorAll("input")];
-    f.addEventListener("submit",e=>{e.preventDefault();const selected=choices.filter(x=>x.checked).map(x=>x.value), right=f.dataset.answer.split(",");if(!selected.length){feedback.textContent="Choose an answer first.";feedback.className="feedback bad";return;}const ok=right.length===selected.length && right.every(x=>selected.includes(x));feedback.className="feedback "+(ok?"good":"bad");feedback.textContent=(ok?"Correct. ":"Not quite. Correct answer: "+right.map(x=>choices.find(y=>y.value===x)?.parentElement.textContent.trim()||x).join("; ")+". ")+f.dataset.why;});
-    f.addEventListener("reset",()=>{feedback.textContent="";feedback.className="feedback";});
-  });
+  // Open section ancestors for old deep links and current contents navigation.
+  function revealAnchor(){if(!location.hash)return;let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const dest=by(id);if(!dest)return;for(let node=dest;node;node=node.parentElement)if(node.tagName==="DETAILS")node.open=true;requestAnimationFrame(()=>dest.scrollIntoView({block:"start"}));}
+  window.addEventListener("hashchange",revealAnchor);if(location.hash)revealAnchor();
+  const exp=by("expand-notes"), sections=[...document.querySelectorAll(".deep-section")];
+  exp?.addEventListener("click",()=>{const open=sections.some(el=>!el.open);sections.forEach(el=>el.open=open);exp.textContent=open?"Collapse all sections":"Expand all sections";});
+  document.querySelectorAll(".chapter-nav a").forEach(el=>el.addEventListener("click",()=>body.classList.remove("show-side")));
+  let printClosed=[];window.addEventListener("beforeprint",()=>{printClosed=[...document.querySelectorAll(".deep-section:not([open])")];printClosed.forEach(el=>el.open=true);});window.addEventListener("afterprint",()=>printClosed.forEach(el=>el.open=false));
+  const ur=by("urdu-number"), urout=by("urdu-result");
+  if(ur&&urout){const digits="۰۱۲۳۴۵۶۷۸۹", arabic="٠١٢٣٤٥٦٧٨٩";const update=()=>{let raw=ur.value.trim();let normalized=[...raw].map(c=>digits.includes(c)?String(digits.indexOf(c)):arabic.includes(c)?String(arabic.indexOf(c)):c).join("");if(!/^\d+$/.test(normalized)){urout.textContent="Enter digits only.";return;}urout.textContent="English: "+normalized+"  |  Urdu: "+[...normalized].map(c=>digits[Number(c)]).join("");};ur.addEventListener("input",update);update();}
   const fmt=x=>new Intl.NumberFormat("en-IN",{maximumFractionDigits:4}).format(x);
   const unit={kanal:5445,marla:272.25,sarsai:30.25,acre:43560,sqft:1,sqyd:9,sqm:1/.09290304};
   function calculate(id,d){const get=k=>{const s=d.get(k);return typeof s==="string"&&s.trim()!==""?Number(s):NaN;};const finite=(...v)=>v.every(x=>Number.isFinite(x)&&x>=0);
@@ -54,6 +58,9 @@
     if(id==="plot"){const a=get("a"),b=get("b"),h=get("h"),shape=d.get("shape");if(shape==="trapezium"?!finite(a,b,h):!finite(a,h))return null;let area=shape==="triangle"?a*h/2:shape==="trapezium"?(a+b)*h/2:a*h;return fmt(area)+" ft² ("+fmt(area/272.25)+" Marla).";}
     if(id==="budget"){const p=get("price"),a=get("duty"),b=get("fee"),c=get("extras");if(!finite(p,a,b,c)||a>100||b>100)return null;return "Illustrative total ₹"+fmt(p*(1+a/100+b/100)+c)+"; assumed duty ₹"+fmt(p*a/100)+" and fee ₹"+fmt(p*b/100)+".";}
     if(id==="scale"){const a=get("map"),b=get("ratio");if(!finite(a,b)||b===0)return null;return fmt(a*b/100)+" metres at the entered scale.";}
+    if(id==="discrepancy"){const r=get("recorded"),m=get("measured");if(!finite(r,m))return null;const e=r*272.25,d=m-e;return "Recorded "+fmt(e)+" ft²; measured "+fmt(m)+" ft²; difference "+(d>0?"+":"")+fmt(d)+" ft² ("+fmt(d/272.25)+" Marla)."; }
+    if(id==="value"){const m=get("marla"),r=get("rate");if(!finite(m,r))return null;return "Illustrative value ₹"+fmt(m*r)+". This excludes duty, fees and other costs."; }
+    if(id==="building"){const p=get("plot"),c=get("coverage"),f=get("far");if(!finite(p,c,f)||c>100)return null;return "Assumed maximum ground footprint "+fmt(p*c/100)+" ft²; counted floor area at entered FAR "+fmt(p*f)+" ft²."; }
     return null;
   }
   document.querySelectorAll(".calc").forEach(f=>{const o=f.querySelector("output");const update=()=>{const r=calculate(f.dataset.calc,new FormData(f));o.textContent=r||"Enter valid, non-negative numbers and a non-zero denominator or scale, where applicable.";o.classList.toggle("error",!r);};f.addEventListener("submit",e=>{e.preventDefault();update();});f.addEventListener("input",update);update();});
